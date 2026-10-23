@@ -1,0 +1,218 @@
+---
+title: "Obesity Dataset"
+author: "Bibi A Musavi"
+date: "10/22/2026"
+output: html_document
+---
+
+##Introduction:
+
+
+##Research question: What eating habits and physical activity factors are most strongly associated with higher obesity levels among individuals from Mexico, Peru, and Colombia?
+
+
+##Data description:The dataset that has been used in this research project consists of data that can be used to estimate obesity levels according to eating habits and physical condition. The data is obtained from the UCI Machine Learning Repository, and it was initially collected by Palechor and de la Hoz Manotas (2019). 23% of the data were collected directly from the respondents through a web portal, whereas the remaining 77% was synthetically generated using the SMOTE filter in Weka. Each data row corresponds to one individual. The dataset consists of 2,111 records and 17 features. The features include demographic characteristics (Gender, Age, Height, Weight), presence or absence of overweight among relatives, eating habits (FAVC, FCVC, NCP, CAEC, CH2O, CALC), physical activities and lifestyle factors (SCC, FAF, TUE, MTRANS, SMOKE), and the outcome feature NObeyesdad that indicates obesity levels of individuals.
+
+
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r loadingtidyverse, eval = TRUE}
+library(tidyverse)
+```
+
+
+```{r readdata, message = FALSE}
+obesity <- read_csv("ObesityDataSet_raw_and_data_sinthetic.csv")
+```
+
+
+```{r checkingdataset, eval = TRUE}
+glimpse(obesity)
+```
+
+
+```{r datadictionary, eval = TRUE}
+data_dictionary <- data.frame(
+  Variable = names(obesity),
+  Data_Type = sapply(obesity, class),
+  Description = "")
+```
+
+
+
+##Checking for missing values
+
+```{r missingvalue, eval = TRUE}
+sum(is.na(obesity))
+```
+
+##Checking for overall summary
+
+```{r summary, eval = TRUE}
+summary(obesity)
+```
+
+##Count for obesity levels
+
+```{r obesitylevels, eval = TRUE}
+obesity %>% 
+  group_by(NObeyesdad) %>% 
+  summarise(n = n())
+```
+
+
+
+
+```{r grouping, eval = TRUE}
+obesity <- obesity %>% 
+  mutate(obesity_group = case_when(
+    NObeyesdad == "Insufficient_Weight" ~ "Under",
+    NObeyesdad == "Normal_Weight" ~ "Normal",
+    NObeyesdad == "Overweight_Level_I" ~ "Overweight",
+    NObeyesdad == "Overweight_Level_II" ~ "Overweight",
+    TRUE ~ "Obese"
+  ))
+```
+
+
+
+
+##Mean of important numeric variables.
+
+```{r numvalmean, eval = TRUE}
+obesity %>% 
+  group_by(NObeyesdad) %>% 
+  summarise(
+    mean_age = mean(Age, na.rm = TRUE),
+    mean_weight = mean(Weight, na.rm = TRUE),
+    mean_height = mean(Height, na.rm = TRUE),
+    mean_FAF = mean(FAF, na.rm = TRUE)
+  )
+```
+
+
+##Bar plots for obesity levels.
+
+```{r bargraphobesitylevels, eval = TRUE}
+ggplot(obesity, aes(x = NObeyesdad)) +
+  geom_bar() +
+  labs(title = "Distribution of Obesity Levels",
+       x = "Obesity Level",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+
+##Distribution of age 
+
+
+```{r age, eval = TRUE}
+ggplot(obesity, aes(x = Age)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Age",
+       x = "Age (years)",
+       y = "Count")
+```
+
+##The distribution of weight among individuals in the  obesity dataset.
+
+```{r distweight, eval = TRUE}
+ggplot(obesity, aes(x = Weight)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Weight",
+       x = "Weight (kg)",
+       y = "Count")
+```
+
+
+##Weight varies across the different obesity levels
+
+
+```{r weight, eval = TRUE}
+ggplot(obesity, aes(x = NObeyesdad, y = Weight)) +
+  geom_boxplot() +
+  labs(title = "Weight by Obesity Level",
+       x = "Obesity Level",
+       y = "Weight (kg)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+##Physical activity frequency (FAF) varies across obesity levels
+
+
+```{r activityfreq, eval = TRUE}
+ggplot(obesity, aes(x = NObeyesdad, y = FAF)) +
+  geom_boxplot() +
+  labs(title = "Physical Activity Frequency by Obesity Level",
+       x = "Obesity Level",
+       y = "FAF") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  
+```
+
+
+##The relationship between family history of overweight and obesity levels.
+
+```{r famhistory, eval = TRUE}
+ggplot(obesity, aes(x = NObeyesdad, fill = family_history_with_overweight)) +
+  geom_bar(position = "fill") +
+  labs(title = "Family History of Overweight by Obesity Level",
+       x = "Obesity Level",
+       y = "Proportion") +
+   theme(axis.text.x = element_text(angle = 45, hjust = 1), 
+          legend.position = "none")
+  
+```
+
+
+##Relationship between frequent consumption of high-calorie foods (FAVC) and obesity levels (NObeyesdad).
+
+
+```{r consumption&obesity, eval = TRUE}
+ggplot(obesity, aes(x = NObeyesdad, fill = FAVC)) +
+  geom_bar(position = "fill") +
+  labs(title = "Frequent High-Caloric Food by Obesity Level",
+       x = "Obesity Level",
+       y = "Proportion") +
+   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+##counts of individuals in obesity dataset that belong to each broader obesity group. Under, Normal, Overweight, and Obese.
+
+
+```{r}
+obesity %>% 
+  group_by(obesity_group) %>% 
+  summarise(n = n())
+```
+
+
+##This is comparing the average frequency of physical activities, the intake of vegetables, and water among the original groups of obese people.
+
+```{r eatinghabits, eval = TRUE}
+obesity %>%
+  group_by(NObeyesdad) %>%
+  summarise(
+    mean_FAF = mean(FAF, na.rm = TRUE),
+    mean_FCVC = mean(FCVC, na.rm = TRUE),
+    mean_CH2O = mean(CH2O, na.rm = TRUE)
+  )
+```
+
+
+
+
+
+
+
+
+
+
+
