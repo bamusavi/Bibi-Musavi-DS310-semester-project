@@ -5,13 +5,13 @@ date: "10/22/2026"
 output: html_document
 ---
 
-##Introduction:
+## Introduction:
 
 
-##Research question: What eating habits and physical activity factors are most strongly associated with higher obesity levels among individuals from Mexico, Peru, and Colombia?
+## Research question: What eating habits and physical activity factors are most strongly associated with higher obesity levels among individuals from Mexico, Peru, and Colombia?
 
 
-##Data description:The dataset that has been used in this research project consists of data that can be used to estimate obesity levels according to eating habits and physical condition. The data is obtained from the UCI Machine Learning Repository, and it was initially collected by Palechor and de la Hoz Manotas (2019). 23% of the data were collected directly from the respondents through a web portal, whereas the remaining 77% was synthetically generated using the SMOTE filter in Weka. Each data row corresponds to one individual. The dataset consists of 2,111 records and 17 features. The features include demographic characteristics (Gender, Age, Height, Weight), presence or absence of overweight among relatives, eating habits (FAVC, FCVC, NCP, CAEC, CH2O, CALC), physical activities and lifestyle factors (SCC, FAF, TUE, MTRANS, SMOKE), and the outcome feature NObeyesdad that indicates obesity levels of individuals.
+## Data description:https://archive.ics.uci.edu/dataset/544/estimation+of+obesity+levels+based+on+eating+habits+and+physical+condition. The dataset that has been used in this research project consists of data that can be used to estimate obesity levels according to eating habits and physical condition. The data is obtained from the UCI Machine Learning Repository, and it was initially collected by Palechor and de la Hoz Manotas (2019). 23% of the data were collected directly from the respondents through a web portal, whereas the remaining 77% was synthetically generated using the SMOTE filter in Weka. Each data row corresponds to one individual. The dataset consists of 2,111 records and 17 features. The features include demographic characteristics (Gender, Age, Height, Weight), presence or absence of overweight among relatives, eating habits (FAVC, FCVC, NCP, CAEC, CH2O, CALC), physical activities and lifestyle factors (SCC, FAF, TUE, MTRANS, SMOKE), and the outcome feature NObeyesdad that indicates obesity levels of individuals. FAVC = Do you eat high caloric food frequently?. FCVC = Do you usually eat vegetables in your meals?. NCP = How many main meals do you have daily?. CAEC = Do you eat any food between meals?. CH20 = How much water do you drink daily?. CALC = How often do you drink alcohol?. SCC = Do you monitor the calories you eat daily?. FAF = How often do you have physical activity?. TUE = How much time do you use technological devices such as cell phone, videogames, television, computer and others?. MTRANS = Which transportation do you usually use?. SMOKE = Do you smoke?. NObeyesdad = Obesity level. 
 
 
 
@@ -21,12 +21,12 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-```{r loadingtidyverse, eval = TRUE}
+```{r loadingtidyverse, eval = TRUE, echo = FALSE, message = FALSE}
 library(tidyverse)
 ```
 
 
-```{r readdata, message = FALSE}
+```{r readdata, message = FALSE, echo = FALSE}
 obesity <- read_csv("ObesityDataSet_raw_and_data_sinthetic.csv")
 ```
 
@@ -45,38 +45,50 @@ data_dictionary <- data.frame(
 
 
 
-##Checking for missing values
+## Checking for missing values revealed that there are no missing values across all 17 variables and 2,111 rows. So, no row needed to be removed.
 
-```{r missingvalue, eval = TRUE}
+```{r missingvalue, eval = TRUE,echo = FALSE, message = FALSE}
 sum(is.na(obesity))
 ```
 
-##Checking for overall summary
 
-```{r summary, eval = TRUE}
-summary(obesity)
-```
-
-##Count for obesity levels
-
-```{r obesitylevels, eval = TRUE}
-obesity %>% 
-  group_by(NObeyesdad) %>% 
-  summarise(n = n())
-```
+## I re-coded the NObeyesdad varaible because the labels were too long and overlapped on x-axis when used in a graph. Now the variable is named "Obesity_group" in the dataset. "Insufficient_Weight is now "Under", "Normal_weight" is "Normal", "Overweight_Level_I" is "Overwheight", and "Overweight_Level_II" is also "Overweight"."Obesity_Type_I" is "Obesity_I", Obesity_Type_II" is "Obesity_II", finally "Obesity_Type_III" is "Obesity_III".
 
 
-
-
-```{r grouping, eval = TRUE}
-obesity <- obesity %>% 
+```{r}
+obesity_2.0 <- obesity %>% 
   mutate(obesity_group = case_when(
     NObeyesdad == "Insufficient_Weight" ~ "Under",
     NObeyesdad == "Normal_Weight" ~ "Normal",
     NObeyesdad == "Overweight_Level_I" ~ "Overweight",
     NObeyesdad == "Overweight_Level_II" ~ "Overweight",
+    NObeyesdad == "Obesity_Type_I" ~ "Obesity_I",
+    NObeyesdad == "Obesity_Type_II" ~ "Obesity_II",
+    NObeyesdad == "Obesity_Type_III" ~ "Obesity_III",
     TRUE ~ "Obese"
   ))
+```
+
+
+
+
+## Here is a frequency table and a bar chart for the obesity level variable showing the same count.
+
+```{r obesitylevels, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 %>% 
+  count(obesity_group) 
+```
+
+
+
+
+```{r bargraphobesitylevels, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group)) +
+geom_bar() +
+labs(title = "Distribution of Obesity Levels",
+x = "Obesity Level",
+y = "Count") +
+theme(axis.text.x = element_text(hjust = 1))
 ```
 
 
@@ -96,34 +108,22 @@ obesity %>%
 ```
 
 
-##Bar plots for obesity levels.
 
-```{r bargraphobesitylevels, eval = TRUE}
-ggplot(obesity, aes(x = NObeyesdad)) +
-  geom_bar() +
-  labs(title = "Distribution of Obesity Levels",
-       x = "Obesity Level",
-       y = "Count") +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
-```
+## This histogram is right-skewed, unimodal, have a wide spread, and the median for this distribution is around 20 years to 23 years. 
 
 
-
-##Distribution of age 
-
-
-```{r age, eval = TRUE}
-ggplot(obesity, aes(x = Age)) +
+```{r age, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = Age)) +
   geom_histogram(bins = 30, color = "white") +
   labs(title = "Distribution of Age",
        x = "Age (years)",
        y = "Count")
 ```
 
-##The distribution of weight among individuals in the  obesity dataset.
+## A histogram of weight among individuals in the  obesity dataset. It is slightly right-skewed, has a wide spread, unimodal, with a mean around 85kg to 90kg.
 
-```{r distweight, eval = TRUE}
-ggplot(obesity, aes(x = Weight)) +
+```{r distweight, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = Weight)) +
   geom_histogram(bins = 30, color = "white") +
   labs(title = "Distribution of Weight",
        x = "Weight (kg)",
@@ -131,17 +131,131 @@ ggplot(obesity, aes(x = Weight)) +
 ```
 
 
-##Weight varies across the different obesity levels
+## The distribution of Weight by obesity levels has two boxplots that are almost symmetrical and three boxplots that is right-skewed with only one boxplot that is left-skewed. The median weight is different across categories. Underweight's median is approximately 50kg, Normal's median is approximately 61kg, Overweight's median is approximately 79kg, Obesity_I median is approximately 91kg, Obesity_II's median is approximately 118kg, and Obesity_III's median is approximately 112kg. Obesity_III has the widest spread and "Under" has the smallest spread. Only Obesity II and III has outliers.
 
 
-```{r weight, eval = TRUE}
-ggplot(obesity, aes(x = NObeyesdad, y = Weight)) +
+```{r weight, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, y = Weight)) +
   geom_boxplot() +
-  labs(title = "Weight by Obesity Level",
+  labs(title = "Distribution of Weight by Obesity Level",
        x = "Obesity Level",
        y = "Weight (kg)") +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  theme(axis.text.x = element_text(hjust = 1))
 ```
+
+
+
+## The distribution of Physical Activity Frequency is multimodal with four peaks. There are no outliers and the spread ranges from zero to three. 
+
+
+```{r distoffaf, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = FAF)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Physical Activity Frequency",
+        x = "Physical Activity Frequency",
+    y = "count")
+```
+
+
+## The bar chart shows that the distribution is unimodal and there are more individuals with family history of having overweight members of family.
+
+
+```{r distoffhoo, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = family_history_with_overweight)) +
+  geom_bar() +
+  labs(title = "Distribuation of Family History of Overweight",
+    x = "Has a family member suffered or suffers from overweight?",
+    y = "count")
+```
+
+
+## This bar chart show that the distribuation is unimodal and most individuals consume high caloric food frequently.
+
+
+```{r distoffcoh, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = FAVC)) +
+  geom_bar() +
+  labs(title = "Distribuation of Frequent Consumption of High-Calorie Food",
+    x = "Do you eat high caloric food frequently?",
+    y = "count")
+```
+
+
+## In this histogram, 1 = never, 2 = sometimes, 3 = always. The distribution is bimodal and median is around 2 to 2.5. The spread ranges from one to three with no outliers. 
+
+```{r distoffcvc, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = FCVC)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Vegetable Consumption Frequency",
+        x = "Do you eat high caloric food frequently?",
+    y = "count")
+```
+
+
+## In the histogram, 1 = between 1 and 2 main meals, 2 = Not an original answer but is from the  synthetic data, 3 = three main meals, and 4 = more than three main meals. The distribution is unimodal and is centered around three main meals a day. Its spread range from one to four with no outliers.
+
+
+```{r distofncp, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = NCP)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Number of Main Meals",
+        x = "How many main meals do you have daily?",
+    y = "count")
+```
+
+
+
+## The distribution of eating inbetween meals is unimodal with most individual eating in-between meals sometimes. 
+
+
+```{r distofcaec, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = CAEC)) +
+  geom_bar() +
+  labs(title = "Distribution of Eating Between Meals",
+    x = "Do you eat any food between meals?",
+    y = "count")
+```
+
+
+
+## The distribution of smoking status is unimodal and most individual do not smoke. 
+
+
+```{r distofsmoke, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = SMOKE)) +
+  geom_bar() +
+  labs(title = "Distribution of Smoking Status",
+    x = "Do you smoke?",
+    y = "count")
+```
+
+
+
+## The labels in the histogram are: 1 = less than 1 liter, 2 = 1 to 2 liters, 3 = more than 2 liters. The distribution of daily water consumption is trimodal and has the median of 2.0 and no outliers. The spread has a range between one and three.
+
+
+```{r distofch2o, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = CH2O)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Daily Water Consumption",
+        x = "How much water do you drink daily?",
+    y = "count")
+```
+
+
+
+## The distribution of calorie monitoring is unbalanced and most individuals does not monitor their calorie intake.
+
+
+```{r distofscc, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = SCC)) +
+  geom_bar() +
+  labs(title = "Distribution of Calorie Monitoring",
+    x = "Do you monitor the calories you eat daily?",
+    y = "count")
+```
+
+
 
 ##Physical activity frequency (FAF) varies across obesity levels
 
@@ -155,6 +269,8 @@ ggplot(obesity, aes(x = NObeyesdad, y = FAF)) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
   
 ```
+
+
 
 
 ##The relationship between family history of overweight and obesity levels.
@@ -183,15 +299,6 @@ ggplot(obesity, aes(x = NObeyesdad, fill = FAVC)) +
    theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-
-##counts of individuals in obesity dataset that belong to each broader obesity group. Under, Normal, Overweight, and Obese.
-
-
-```{r}
-obesity %>% 
-  group_by(obesity_group) %>% 
-  summarise(n = n())
-```
 
 
 ##This is comparing the average frequency of physical activities, the intake of vegetables, and water among the original groups of obese people.
