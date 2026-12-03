@@ -23,6 +23,7 @@ knitr::opts_chunk$set(echo = TRUE)
 
 ```{r loadingtidyverse, eval = TRUE, echo = FALSE, message = FALSE}
 library(tidyverse)
+library(dplyr)
 ```
 
 
@@ -50,6 +51,16 @@ data_dictionary <- data.frame(
 ```{r missingvalue, eval = TRUE,echo = FALSE, message = FALSE}
 sum(is.na(obesity))
 ```
+
+
+
+```{r}
+library(skimr)
+skim(obesity)
+```
+
+
+
 
 
 ## I re-coded the NObeyesdad varaible because the labels were too long and overlapped on x-axis when used in a graph. Now the variable is named "Obesity_group" in the dataset. "Insufficient_Weight is now "Under", "Normal_weight" is "Normal", "Overweight_Level_I" is "Overwheight", and "Overweight_Level_II" is also "Overweight"."Obesity_Type_I" is "Obesity_I", Obesity_Type_II" is "Obesity_II", finally "Obesity_Type_III" is "Obesity_III".
@@ -257,69 +268,256 @@ ggplot(obesity_2.0, aes(x = SCC)) +
 
 
 
-##Physical activity frequency (FAF) varies across obesity levels
+## The histogram of how long a individual uses technology is trimodal. It's spread ranging from zero to two. 
 
 
-```{r activityfreq, eval = TRUE}
-ggplot(obesity, aes(x = NObeyesdad, y = FAF)) +
+```{r distpftue, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = TUE)) +
+  geom_histogram(bins = 30, color = "white") +
+  labs(title = "Distribution of Technology Use",
+    x = "Time Using Technology",
+    y = "count")
+```
+
+
+## The distribution of smoking status is unimodal and skewed to the left. 
+
+
+```{r distofcalc, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = CALC)) +
+  geom_bar() +
+  labs(title = "Distribution of Smoking Status",
+    x = "Alcohol Consumption",
+    y = "How often do you drink alcohol?")
+```
+
+## The distribution of transportation mode is unimodal and has a wide spread across five transportation categories. Public transportation has the highest count, followed by automobile. Walking, biking, and motorbiking have very low counts.
+
+```{r distofmtrans, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = MTRANS)) +
+  geom_bar() +
+  labs(title = "Distribution of Main Mode of Transportation",
+    x = "Transportation",
+    y = "Countn")
+```
+
+
+
+##Physical activity frequency (FAF) varies across obesity levels, however, the spread is near symmetric for most boxplots. Their median are also close with exception of "Obesity_II" and "Under".
+
+
+```{r activityfreq, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, y = FAF)) +
   geom_boxplot() +
   labs(title = "Physical Activity Frequency by Obesity Level",
        x = "Obesity Level",
-       y = "FAF") +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+       y = "Physical Activity") +
+  theme(axis.text.x = element_text(hjust = 1))
   
 ```
 
 
 
 
-##The relationship between family history of overweight and obesity levels.
+## This graph indicates the association between family history of overweight and levels of obesity. The majority of obese groups contain a large percentage of people who have a family history of being overweight.
 
-```{r famhistory, eval = TRUE}
-ggplot(obesity, aes(x = NObeyesdad, fill = family_history_with_overweight)) +
+```{r famhistory, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, fill = family_history_with_overweight)) +
   geom_bar(position = "fill") +
-  labs(title = "Family History of Overweight by Obesity Level",
+  labs(title = "Distribution of Family History of Overweight by Obesity Level",
        x = "Obesity Level",
-       y = "Proportion") +
-   theme(axis.text.x = element_text(angle = 45, hjust = 1), 
-          legend.position = "none")
+       y = "Proportion") 
   
 ```
 
 
-##Relationship between frequent consumption of high-calorie foods (FAVC) and obesity levels (NObeyesdad).
+## Relationship between frequent consumption of high-calorie foods (FAVC) and obesity levels seems to have an association. The bar graph shows high percentage of individuals who are obese that consume food high in calorie.
 
 
-```{r consumption&obesity, eval = TRUE}
-ggplot(obesity, aes(x = NObeyesdad, fill = FAVC)) +
+```{r consumption&obesity, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, fill = FAVC)) +
   geom_bar(position = "fill") +
   labs(title = "Frequent High-Caloric Food by Obesity Level",
        x = "Obesity Level",
        y = "Proportion") +
-   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+   theme(axis.text.x = element_text(hjust = 1))
 ```
 
 
 
-##This is comparing the average frequency of physical activities, the intake of vegetables, and water among the original groups of obese people.
+## In the bar graph,Obesity III is unique because all individuals consume alcohol at sometimes. Category Obesity II has a considerable amount of occasional alcohol consumption. However, frequent alcohol consumption is not very common in all categories.
 
-```{r eatinghabits, eval = TRUE}
-obesity %>%
-  group_by(NObeyesdad) %>%
-  summarise(
-    mean_FAF = mean(FAF, na.rm = TRUE),
-    mean_FCVC = mean(FCVC, na.rm = TRUE),
-    mean_CH2O = mean(CH2O, na.rm = TRUE)
-  )
+```{r obeselvlbycalc, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, fill = CALC)) +
+  geom_bar(position = "fill") +
+  labs(title = "Distribution of Consumption of Alcohol by Obesity Level",
+       x = "Obesity Level",
+       y = "Proportion") +
+   theme(axis.text.x = element_text(hjust = 1))
+```
+
+
+## The bar graph shows that Obesity I, II, and III groups have high proportion of individuals  who sometime consume food between their meals. The Under group has high proportion eating than other groups.
+
+```{r distofcaecobesity, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, fill = CAEC)) +
+  geom_bar(position = "fill") +
+  labs(title = "Distribution of Eating Between Meals by Obesity Level",
+       x = "Obesity Level",
+       y = "Proportion") +
+   theme(axis.text.x = element_text(hjust = 1))
+```
+
+## The distribution shows that Obesity_II is majority male and Obesity_III is majority female. The rest of the categories seemed to be divided near half in terms of gender. 
+
+```{r genderbyobesity, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, fill = Gender)) +
+  geom_bar(position = "fill") +
+  labs(title = "Distribution of Gender by Obesity Level",
+       x = "Obesity Level",
+       y = "Proportion") +
+   theme(axis.text.x = element_text(hjust = 1))
+```
+
+## The bar graph shows that public transport is the main transportation mode across all of the obesity categories. The use of automobile is the second common form of transport, especially among Obesity I, Obesity II, and Overweight groups. Walking, cycling, and motorcycling make up tiny percentages.
+
+
+```{r mtransbyobesity, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, fill = MTRANS)) +
+  geom_bar(position = "fill") +
+  labs(title = "Distribution of Transportation Food by Obesity Level",
+       x = "Obesity Level",
+       y = "Proportion") +
+   theme(axis.text.x = element_text(hjust = 1))
+```
+
+
+## The distribution of age by obesity level shows that category "Obesity II" has the highest median age, while the "Under" category has the lowest. "Normal" and "Under" categories mostly include young individuals. "Normal" and "Overweight" have some abnormally outliers of  high age as well.
+
+
+```{r agebyobesity, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, y = Age)) +
+  geom_boxplot() +
+  labs(title = "Distribution of Age by Obesity Level",
+       x = "Obesity Level",
+       y = "Age") +
+  theme(axis.text.x = element_text(hjust = 1))
+```
+
+
+## The highest technology usage by hour by median is shown in category "Under"  whereas the category with the lowest technology usage hour by median is the Obesity II. The Obesity III category has a low spread range.
+
+
+```{r tuebyobesity, eval = TRUE, echo = FALSE, message = FALSE}
+ggplot(obesity_2.0, aes(x = obesity_group, y = TUE)) +
+  geom_boxplot() +
+  labs(title = "Distribution of Technology use by Obesity Level",
+       x = "Obesity Level",
+       y = "Technology Use") +
+  theme(axis.text.x = element_text(hjust = 1))
+```
+
+## The correlation matrix shows the relationship between FVC (frequency of consumption of vegetables),age,FAF (physical activity frequency), NCP (number of main meals), CH2O (water consumption), and TUE (time using technology). Most of the categories have a very weak correlation.
+
+
+```{r corrplot, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_num <- obesity_2.0 %>% 
+  select(Age, FCVC, NCP, CH2O, FAF, TUE)
+
+corrplot::corrplot(cor(obesity_num, use = "complete.obs"))
+
 ```
 
 
 
 
 
+```{r loadlibraries, eval = TRUE, echo = FALSE, message = FALSE}
+library(broom)
+library(caret)
+```
 
 
 
+## The response variable, obese, equals 1 for Obesity Types I, II and III and 0 otherwise.Height and Weight are not used as predictors because the obesity levels are based on body mass index, which is calculated from them.
 
+```{r mutateobeity, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_3.0 <- obesity_2.0 %>% 
+  mutate(Higher_Obesity = if_else(obesity_group %in% c("Obesity_I", "Obesity_II", "Obesity_III"), 1, 0))
+```
+
+
+
+## I'm turing my categorical variables into factors for .I did not use weight and height because obesity level is determined by BMI and BMI is calculated with height and weight.
+
+
+```{r factor, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_model_1.0 <- obesity_3.0 %>%
+  mutate(
+    Gender = factor(Gender),
+    family_history_with_overweight = factor(family_history_with_overweight),
+    FAVC = factor(FAVC),
+    CAEC = factor(CAEC),
+    SMOKE = factor(SMOKE),
+    SCC = factor(SCC),
+    CALC = factor(CALC),
+    MTRANS = factor(MTRANS)) %>%
+  dplyr:: select(
+    Higher_Obesity,
+    Gender, Age, family_history_with_overweight,
+    FAVC, FCVC, NCP, CAEC, CH2O, CALC,
+    FAF, TUE, SCC, SMOKE, MTRANS)
+```
+
+
+
+## It seems that age and physical activity have the greatest impact on obesity rates.
+
+
+```{r morecorrelation, eval = TRUE, echo = FALSE, message = FALSE}
+library(GGally)
+
+obesity_model_1.0 %>%
+  dplyr :: select( Higher_Obesity, Age, FCVC, NCP, CH2O, FAF, TUE ) %>%
+  ggpairs()
+```
+
+
+
+##Predicting obesity level by using all predictors excluding weight and height.
+
+```{r predict, eval = TRUE, echo = FALSE, message = FALSE}
+m_full <- glm(
+  Higher_Obesity ~ Gender + Age + family_history_with_overweight +
+    FAVC + FCVC + NCP + CAEC + CH2O + CALC +
+    FAF + TUE + SCC + SMOKE + MTRANS,
+  data = obesity_model_1.0
+)
+
+tidy(m_full)
+glance(m_full)
+```
+
+
+## Residual plot for the full model.
+
+```{r residual, eval = TRUE, echo = FALSE, message = FALSE}
+par(mfrow = c(2,2))
+plot(m_full)
+```
+
+
+## Backward elimination. 
+
+```{r deletevariable, eval = TRUE, echo = FALSE, message = FALSE}
+library(MASS)
+#selected_model <- stats::step(m_full, direction = "backward")
+#tidy(selected_model) %>% select(term, estimate, p.value)
+
+selected_model <- stepAIC(m_full, direction = "backward")
+tidy(selected_model)
+
+glance(selected_model)
+```
 
 
