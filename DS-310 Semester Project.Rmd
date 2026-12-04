@@ -5,25 +5,30 @@ date: "10/22/2026"
 output: html_document
 ---
 
-## Introduction:
+## **Introduction**:
 
 
 ## Research question: What eating habits and physical activity factors are most strongly associated with higher obesity levels among individuals from Mexico, Peru, and Colombia?
 
 
-## Data description:https://archive.ics.uci.edu/dataset/544/estimation+of+obesity+levels+based+on+eating+habits+and+physical+condition. The dataset that has been used in this research project consists of data that can be used to estimate obesity levels according to eating habits and physical condition. The data is obtained from the UCI Machine Learning Repository, and it was initially collected by Palechor and de la Hoz Manotas (2019). 23% of the data were collected directly from the respondents through a web portal, whereas the remaining 77% was synthetically generated using the SMOTE filter in Weka. Each data row corresponds to one individual. The dataset consists of 2,111 records and 17 features. The features include demographic characteristics (Gender, Age, Height, Weight), presence or absence of overweight among relatives, eating habits (FAVC, FCVC, NCP, CAEC, CH2O, CALC), physical activities and lifestyle factors (SCC, FAF, TUE, MTRANS, SMOKE), and the outcome feature NObeyesdad that indicates obesity levels of individuals. FAVC = Do you eat high caloric food frequently?. FCVC = Do you usually eat vegetables in your meals?. NCP = How many main meals do you have daily?. CAEC = Do you eat any food between meals?. CH20 = How much water do you drink daily?. CALC = How often do you drink alcohol?. SCC = Do you monitor the calories you eat daily?. FAF = How often do you have physical activity?. TUE = How much time do you use technological devices such as cell phone, videogames, television, computer and others?. MTRANS = Which transportation do you usually use?. SMOKE = Do you smoke?. NObeyesdad = Obesity level. 
+## Data description:https://archive.ics.uci.edu/dataset/544/estimation+of+obesity+levels+based+on+eating+habits+and+physical+condition. The dataset comes from UC Irvine Machine Learning Repository. The data was initially collected by Palechor and de la Hoz Manotas in 2019. About 23% of the data were collected directly from the respondents through a web platform, whereas the remaining 77% was synthetically generated using the SMOTE filter and Weka tool. Each data row corresponds to one individual. The dataset consists of 2,111 rows and 17 columns. The columns include overall 17 variables that are demographic characteristics and physical activities and lifestyle factors. Age is measured in years, height in meters, and weight in kilograms. Other variables are gender, family history of overweight, consumption of high-calorie food, vegetables, amounts of main meals per day, food between meals, water intake, alcohol intake, calorie monitoring, physical activity, technology use, transportation, smoking, and obesity level (NObeyesdad).
+
+## Working on this particular dataset was interesting for me because obesity is a public health concern and I wanted to know whether physical activity and eating habbit can determine obesity level aside other measures such as BMI. 
 
 
 
+
+## **Exploratory Data Analysis:**
 
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 ```
 
 ```{r loadingtidyverse, eval = TRUE, echo = FALSE, message = FALSE}
 library(tidyverse)
 library(dplyr)
+library(yardstick)
 ```
 
 
@@ -32,21 +37,17 @@ obesity <- read_csv("ObesityDataSet_raw_and_data_sinthetic.csv")
 ```
 
 
+
+## Data Wrangling: 
+
+
 ```{r checkingdataset, eval = TRUE}
 glimpse(obesity)
 ```
 
 
-```{r datadictionary, eval = TRUE}
-data_dictionary <- data.frame(
-  Variable = names(obesity),
-  Data_Type = sapply(obesity, class),
-  Description = "")
-```
 
-
-
-## Checking for missing values revealed that there are no missing values across all 17 variables and 2,111 rows. So, no row needed to be removed.
+## Checking for missing values revealed that there are no missing values across all 17 variables and 2,111 rows. So, no rows were removed for missing value.
 
 ```{r missingvalue, eval = TRUE,echo = FALSE, message = FALSE}
 sum(is.na(obesity))
@@ -54,7 +55,7 @@ sum(is.na(obesity))
 
 
 
-```{r}
+```{r skim, eval = TRUE, echo = FALSE, message = FALSE}
 library(skimr)
 skim(obesity)
 ```
@@ -63,34 +64,43 @@ skim(obesity)
 
 
 
-## I re-coded the NObeyesdad varaible because the labels were too long and overlapped on x-axis when used in a graph. Now the variable is named "Obesity_group" in the dataset. "Insufficient_Weight is now "Under", "Normal_weight" is "Normal", "Overweight_Level_I" is "Overwheight", and "Overweight_Level_II" is also "Overweight"."Obesity_Type_I" is "Obesity_I", Obesity_Type_II" is "Obesity_II", finally "Obesity_Type_III" is "Obesity_III".
+## I re-coded the NObeyesdad variable because the labels were too long and overlapped on x-axis when used in a graph. Insufficient_Weight is now Under_w, Normal_weight is Normal_w, Overweight_Level_I is Over_wI, and Overweight_Level_II is Over_wII.Obesity_Type_I is Obesity_I, Obesity_Type_II is Obesity_II, and finally Obesity_Type_III is Obesity_III. I also combined the response "always" and "frequently" to the alcohol question because only one individual responded with "always". If I do not combine, it will mess with my model later. Finally, logistic regression needs a yes or no response, so a response variable, higher_obesity, is created that assigns 1 to all obesity levels and 0 to all other categories under obesity_group.
 
 
-```{r}
-obesity_2.0 <- obesity %>% 
-  mutate(obesity_group = case_when(
-    NObeyesdad == "Insufficient_Weight" ~ "Under",
-    NObeyesdad == "Normal_Weight" ~ "Normal",
-    NObeyesdad == "Overweight_Level_I" ~ "Overweight",
-    NObeyesdad == "Overweight_Level_II" ~ "Overweight",
-    NObeyesdad == "Obesity_Type_I" ~ "Obesity_I",
-    NObeyesdad == "Obesity_Type_II" ~ "Obesity_II",
-    NObeyesdad == "Obesity_Type_III" ~ "Obesity_III",
-    TRUE ~ "Obese"
-  ))
+
+
+```{r recodelabels, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 <- obesity %>%
+  mutate(
+    obesity_group = case_when(
+      NObeyesdad == "Insufficient_Weight" ~ "Under_w",
+      NObeyesdad == "Normal_Weight" ~ "Normal_w",
+      NObeyesdad == "Overweight_Level_I" ~ "Over_wI",
+      NObeyesdad == "Overweight_Level_II" ~ "Over_wII",
+      NObeyesdad == "Obesity_Type_I" ~ "Obesity_I",
+      NObeyesdad == "Obesity_Type_II" ~ "Obesity_II",
+      NObeyesdad == "Obesity_Type_III" ~ "Obesity_III"
+    ),
+    obesity_group = fct_relevel(obesity_group, "Under_W", "Normal_w", "Over_wI",
+                                "Over_wII", "Obesity_I", "Obesity_II",
+                                "Obesity_III"),
+    CALC = if_else(CALC == "Always", "Frequently", CALC),
+    Higher_Obesity = if_else(obesity_group %in% c("Obesity_I", "Obesity_II",
+                                                  "Obesity_III"), 1, 0),
+    Higher_Obesity = factor(Higher_Obesity, levels = c(0, 1))
+  )
 ```
 
 
 
 
-## Here is a frequency table and a bar chart for the obesity level variable showing the same count.
+
+## Here is a frequency table and a bar chart for the obesity level variable.Obesity_I is the largest group, 351 individuals have type one obesity. Under-weight variable is the smallest with 272 individuals. Overall, the seven groups are fairly similar in size. In total, 972 individuals are in an obesity group.
 
 ```{r obesitylevels, eval = TRUE, echo = FALSE, message = FALSE}
 obesity_2.0 %>% 
   count(obesity_group) 
 ```
-
-
 
 
 ```{r bargraphobesitylevels, eval = TRUE, echo = FALSE, message = FALSE}
@@ -105,22 +115,7 @@ theme(axis.text.x = element_text(hjust = 1))
 
 
 
-##Mean of important numeric variables.
-
-```{r numvalmean, eval = TRUE}
-obesity %>% 
-  group_by(NObeyesdad) %>% 
-  summarise(
-    mean_age = mean(Age, na.rm = TRUE),
-    mean_weight = mean(Weight, na.rm = TRUE),
-    mean_height = mean(Height, na.rm = TRUE),
-    mean_FAF = mean(FAF, na.rm = TRUE)
-  )
-```
-
-
-
-## This histogram is right-skewed, unimodal, have a wide spread, and the median for this distribution is around 20 years to 23 years. 
+## This histogram is right-skewed, unimodal, have a IQR of 6.05 years, and the median for this distribution is 22.78 years. The maximum age is 61 years old and minimum is 14 years old. 
 
 
 ```{r age, eval = TRUE, echo = FALSE, message = FALSE}
@@ -131,7 +126,21 @@ ggplot(obesity_2.0, aes(x = Age)) +
        y = "Count")
 ```
 
-## A histogram of weight among individuals in the  obesity dataset. It is slightly right-skewed, has a wide spread, unimodal, with a mean around 85kg to 90kg.
+
+```{r sumage, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 %>%
+  summarize(
+    mean = mean(Age),
+    median = median(Age),
+    IQR = IQR(Age),
+    min = min(Age),
+    max = max(Age)
+  )
+```
+
+
+
+## This distribution is a histogram of weight among individuals in the  obesity dataset. It is slightly right-skewed, has a IQR of 41.95kg, is unimodal, with a mean around 86.59kg and a median of 83kg.The minimum weight is 39k and the maximum weight is 173kg.
 
 ```{r distweight, eval = TRUE, echo = FALSE, message = FALSE}
 ggplot(obesity_2.0, aes(x = Weight)) +
@@ -142,7 +151,20 @@ ggplot(obesity_2.0, aes(x = Weight)) +
 ```
 
 
-## The distribution of Weight by obesity levels has two boxplots that are almost symmetrical and three boxplots that is right-skewed with only one boxplot that is left-skewed. The median weight is different across categories. Underweight's median is approximately 50kg, Normal's median is approximately 61kg, Overweight's median is approximately 79kg, Obesity_I median is approximately 91kg, Obesity_II's median is approximately 118kg, and Obesity_III's median is approximately 112kg. Obesity_III has the widest spread and "Under" has the smallest spread. Only Obesity II and III has outliers.
+```{r sumweight, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 %>%
+  summarize(
+    mean = mean(Weight),
+    median = median(Weight),
+    IQR = IQR(Weight),
+    min = min(Weight),
+    max = max(Weight)
+  )
+```
+
+
+
+## The distribution of Weight by obesity levels has two boxplots that are almost symmetrical and three boxplots that is right-skewed with only one boxplot that is left-skewed. The median weight is different across categories. Underweight's median is 50kg, Normal's median is 61kg, Overweight_I median is 75kg, Obesity_I median is 90kg, Obesity II's median is 117kg, and Obesity III's median is 112kg. Obesity III has the widest spread with IQR of 24.01 and Obesity II has the smallest spread with IQR of 8.80kg. Only Obesity II and III have outliers.
 
 
 ```{r weight, eval = TRUE, echo = FALSE, message = FALSE}
@@ -155,8 +177,22 @@ ggplot(obesity_2.0, aes(x = obesity_group, y = Weight)) +
 ```
 
 
+```{r boxplotcompare, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 %>%
+  group_by(obesity_group) %>%
+  summarize(
+    mean = mean(Weight),
+    median = median(Weight),
+    IQR = IQR(Weight),
+    min = min(Weight),
+    max = max(Weight)
+  )
+```
 
-## The distribution of Physical Activity Frequency is multimodal with four peaks. There are no outliers and the spread ranges from zero to three. 
+
+
+
+## The distribution of Physical Activity Frequency is multimodal with four peaks with an IQR of 1.542172. As physical activity increases, the number of individuals decreases. The median is 1 and the mean is 1.01 with a standard deviation of 0.85. There are no outliers 
 
 
 ```{r distoffaf, eval = TRUE, echo = FALSE, message = FALSE}
@@ -168,7 +204,23 @@ ggplot(obesity_2.0, aes(x = FAF)) +
 ```
 
 
-## The bar chart shows that the distribution is unimodal and there are more individuals with family history of having overweight members of family.
+
+```{r sumfaf, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 %>%
+  summarize(
+    mean = mean(FAF),
+    median = median(FAF),
+    IQR = IQR(FAF),
+    min = min(FAF),
+    max = max(FAF)
+  )
+```
+
+
+
+
+
+## The bar chart shows that most individuals, above 1,500, reported having a family member who was also overweight. While below 500 individuals reported they did not have a family history.
 
 
 ```{r distoffhoo, eval = TRUE, echo = FALSE, message = FALSE}
@@ -180,7 +232,7 @@ ggplot(obesity_2.0, aes(x = family_history_with_overweight)) +
 ```
 
 
-## This bar chart show that the distribuation is unimodal and most individuals consume high caloric food frequently.
+## This bar chart show that above 1,500 individuals consume high caloric food frequently. Only less than 500 individuals reported not consuming foods that are high in calorie, frequently.
 
 
 ```{r distoffcoh, eval = TRUE, echo = FALSE, message = FALSE}
@@ -192,7 +244,7 @@ ggplot(obesity_2.0, aes(x = FAVC)) +
 ```
 
 
-## In this histogram, 1 = never, 2 = sometimes, 3 = always. The distribution is bimodal and median is around 2 to 2.5. The spread ranges from one to three with no outliers. 
+## In this histogram, 1 = never, 2 = sometimes, 3 = always. The distribution is bimodal and median is 2.39 which means the average eats high caloric food sometimes. The spread ranges from one to three with no outliers. 
 
 ```{r distoffcvc, eval = TRUE, echo = FALSE, message = FALSE}
 ggplot(obesity_2.0, aes(x = FCVC)) +
@@ -203,7 +255,20 @@ ggplot(obesity_2.0, aes(x = FCVC)) +
 ```
 
 
-## In the histogram, 1 = between 1 and 2 main meals, 2 = Not an original answer but is from the  synthetic data, 3 = three main meals, and 4 = more than three main meals. The distribution is unimodal and is centered around three main meals a day. Its spread range from one to four with no outliers.
+```{r sumfcvc, eval = TRUE, echo = FALSE, message = FALSE}
+  obesity_2.0 %>%
+  summarize(
+    mean = mean(FCVC),
+    median = median(FCVC),
+    IQR = IQR(FCVC),
+    min = min(FCVC),
+    max = max(FCVC)
+  )
+```
+
+
+
+## In the histogram, 1 = between 1 and 2 main meals, 2 = Not an original answer but is from the  synthetic data, 3 = three main meals, and 4 = more than three main meals. The distribution is unimodal and is centered around three main meals a day. Its IQR is 0.34 and the chart ranges from one to four with no outliers. The is 3 meain meals a day.
 
 
 ```{r distofncp, eval = TRUE, echo = FALSE, message = FALSE}
@@ -215,8 +280,21 @@ ggplot(obesity_2.0, aes(x = NCP)) +
 ```
 
 
+```{r sumncp, eval = TRUE, echo = FALSE, message = FALSE}
+ obesity_2.0 %>%
+  summarize(
+    mean = mean(NCP),
+    median = median(NCP),
+    IQR = IQR(NCP),
+    min = min(NCP),
+    max = max(NCP)
+  )
+```
 
-## The distribution of eating inbetween meals is unimodal with most individual eating in-between meals sometimes. 
+
+
+
+## The distribution of eating inbetween meals is unimodal with most individual eating in-between meals sometimes. Very few individuals responded with always or no. 
 
 
 ```{r distofcaec, eval = TRUE, echo = FALSE, message = FALSE}
@@ -229,7 +307,9 @@ ggplot(obesity_2.0, aes(x = CAEC)) +
 
 
 
-## The distribution of smoking status is unimodal and most individual do not smoke. 
+
+
+## The distribution of smoking status is unimodal and most individual do not smoke. Because the vast majority of individuals do not smoke in this dataset, it provides limited information about how smoking relates to obesity.
 
 
 ```{r distofsmoke, eval = TRUE, echo = FALSE, message = FALSE}
@@ -242,7 +322,7 @@ ggplot(obesity_2.0, aes(x = SMOKE)) +
 
 
 
-## The labels in the histogram are: 1 = less than 1 liter, 2 = 1 to 2 liters, 3 = more than 2 liters. The distribution of daily water consumption is trimodal and has the median of 2.0 and no outliers. The spread has a range between one and three.
+## The labels in the histogram are: 1 = less than 1 liter, 2 = 1 to 2 liters, 3 = more than 2 liters. The distribution of daily water consumption is trimodal and has the median of 2.0 liters of water and no outliers. Have an IQR of 0.89 liter and the graph ranges between one and three.
 
 
 ```{r distofch2o, eval = TRUE, echo = FALSE, message = FALSE}
@@ -251,6 +331,18 @@ ggplot(obesity_2.0, aes(x = CH2O)) +
   labs(title = "Distribution of Daily Water Consumption",
         x = "How much water do you drink daily?",
     y = "count")
+```
+
+
+```{r sumch2o, eval = TRUE, echo = FALSE, message = FALSE}
+ obesity_2.0 %>%
+  summarize(
+    mean = mean(CH2O),
+    median = median(CH2O),
+    IQR = IQR(CH2O),
+    min = min(CH2O),
+    max = max(CH2O)
+  )
 ```
 
 
@@ -268,7 +360,7 @@ ggplot(obesity_2.0, aes(x = SCC)) +
 
 
 
-## The histogram of how long a individual uses technology is trimodal. It's spread ranging from zero to two. 
+## The histogram of how long a individual uses technology is trimodal. It's IQR is 1 and ranging from zero to two. The median is 0.63 hours. Most individuals do not use technology for a long period of time.
 
 
 ```{r distpftue, eval = TRUE, echo = FALSE, message = FALSE}
@@ -280,13 +372,27 @@ ggplot(obesity_2.0, aes(x = TUE)) +
 ```
 
 
-## The distribution of smoking status is unimodal and skewed to the left. 
+```{r sumtue, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_2.0 %>%
+  summarize(
+    mean = mean(TUE),
+    median = median(TUE),
+    IQR = IQR(TUE),
+    min = min(TUE),
+    max = max(TUE)
+  )
+```
+
+
+
+
+## Most individuals consume alcohol sometimes but there is a very small amount of individuals who drinks frequently, there would be a limited data on frequent alcohol consumption and obesity.  
 
 
 ```{r distofcalc, eval = TRUE, echo = FALSE, message = FALSE}
 ggplot(obesity_2.0, aes(x = CALC)) +
   geom_bar() +
-  labs(title = "Distribution of Smoking Status",
+  labs(title = "Distribution of Alcohol Consumption",
     x = "Alcohol Consumption",
     y = "How often do you drink alcohol?")
 ```
@@ -301,6 +407,8 @@ ggplot(obesity_2.0, aes(x = MTRANS)) +
     y = "Countn")
 ```
 
+
+## **Relationship with obesity level**
 
 
 ##Physical activity frequency (FAF) varies across obesity levels, however, the spread is near symmetric for most boxplots. Their median are also close with exception of "Obesity_II" and "Under".
@@ -431,6 +539,22 @@ corrplot::corrplot(cor(obesity_num, use = "complete.obs"))
 
 
 
+## Correlations between the numerical variables are low. The highest correlation is between age and use of technology (-0.30), while the second highest is between water intake and exercise (0.17).
+
+
+```{r morecorrelation, eval = TRUE, echo = FALSE, message = FALSE}
+library(GGally)
+
+obesity_2.0 %>%
+  dplyr :: select( Higher_Obesity, Age, FCVC, NCP, CH2O, FAF, TUE ) %>%
+  ggpairs()
+```
+
+
+
+
+## **Modeling:**
+
 
 ```{r loadlibraries, eval = TRUE, echo = FALSE, message = FALSE}
 library(broom)
@@ -439,21 +563,14 @@ library(caret)
 
 
 
-## The response variable, obese, equals 1 for Obesity Types I, II and III and 0 otherwise.Height and Weight are not used as predictors because the obesity levels are based on body mass index, which is calculated from them.
-
-```{r mutateobeity, eval = TRUE, echo = FALSE, message = FALSE}
-obesity_3.0 <- obesity_2.0 %>% 
-  mutate(Higher_Obesity = if_else(obesity_group %in% c("Obesity_I", "Obesity_II", "Obesity_III"), 1, 0))
-```
-
-
-
-## I'm turing my categorical variables into factors for .I did not use weight and height because obesity level is determined by BMI and BMI is calculated with height and weight.
+## Height and Weight are not used as predictors because the obesity levels are based on body mass index, which is calculated from the two predictors. I'm turning my categorical variables into factors.I did not use weight and height because obesity level is determined by BMI and BMI is calculated with height and weight.
 
 
 ```{r factor, eval = TRUE, echo = FALSE, message = FALSE}
-obesity_model_1.0 <- obesity_3.0 %>%
+ obesity_model_1.0 <- obesity_2.0 %>%
   mutate(
+    Higher_Obesity = factor(Higher_Obesity, levels = c(0, 1)),
+    CALC = if_else(CALC == "Always", "Frequently", CALC),
     Gender = factor(Gender),
     family_history_with_overweight = factor(family_history_with_overweight),
     FAVC = factor(FAVC),
@@ -461,26 +578,32 @@ obesity_model_1.0 <- obesity_3.0 %>%
     SMOKE = factor(SMOKE),
     SCC = factor(SCC),
     CALC = factor(CALC),
-    MTRANS = factor(MTRANS)) %>%
-  dplyr:: select(
+    MTRANS = factor(MTRANS)
+  ) %>%
+  dplyr::select(
     Higher_Obesity,
     Gender, Age, family_history_with_overweight,
     FAVC, FCVC, NCP, CAEC, CH2O, CALC,
-    FAF, TUE, SCC, SMOKE, MTRANS)
+    FAF, TUE, SCC, SMOKE, MTRANS
+  )
 ```
 
 
 
-## It seems that age and physical activity have the greatest impact on obesity rates.
+## Splitting the dataset with 80% of it to train and 20% to test. 
 
 
-```{r morecorrelation, eval = TRUE, echo = FALSE, message = FALSE}
-library(GGally)
-
-obesity_model_1.0 %>%
-  dplyr :: select( Higher_Obesity, Age, FCVC, NCP, CH2O, FAF, TUE ) %>%
-  ggpairs()
+```{r splitdata, eval = TRUE, echo = FALSE, message = FALSE}
+library(rsample)
+set.seed(2649)
+obesity_split <- initial_split(obesity_model_1.0, prop = 0.80)
+obesity_train <- training(obesity_split)
+obesity_test  <- testing(obesity_split)
 ```
+
+
+
+## **Model 1: All Predictors**
 
 
 
@@ -491,7 +614,8 @@ m_full <- glm(
   Higher_Obesity ~ Gender + Age + family_history_with_overweight +
     FAVC + FCVC + NCP + CAEC + CH2O + CALC +
     FAF + TUE + SCC + SMOKE + MTRANS,
-  data = obesity_model_1.0
+  data = obesity_model_1.0,
+  family = "binomial"
 )
 
 tidy(m_full)
@@ -499,25 +623,89 @@ glance(m_full)
 ```
 
 
-## Residual plot for the full model.
-
-```{r residual, eval = TRUE, echo = FALSE, message = FALSE}
-par(mfrow = c(2,2))
-plot(m_full)
-```
 
 
-## Backward elimination. 
+## **Model 2: Backward Selection**
 
-```{r deletevariable, eval = TRUE, echo = FALSE, message = FALSE}
+
+
+```{r backward, eval = TRUE, echo = FALSE, message = FALSE}
 library(MASS)
-#selected_model <- stats::step(m_full, direction = "backward")
-#tidy(selected_model) %>% select(term, estimate, p.value)
+selected_model <- stats::step(m_full, direction = "backward", trace = 0)
 
-selected_model <- stepAIC(m_full, direction = "backward")
-tidy(selected_model)
-
+tidy(selected_model) %>%
+  print(n = 22)
 glance(selected_model)
 ```
+
+
+## Comparing both the full model and selected model, model 2 was chosen because the selected model had a lower AIC, 1909, after removing variables gender and NCP. 
+
+
+## Interpreting the coefficients:
+
+## Family history and eating patterns. The presence of a family history of being overweight increases the odds of obesity by 34.9 compared to the absence of any such family history. 
+
+## The pattern of frequently consuming high calorie foods increases the odds by 9.3 times. One unit increase in the intake of vegetables increases the odds of obesity by 2.37 while a similar increase in the consumption of water increases the odds of obesity by 1.27.
+
+## Activity patterns and lifestyle. Every unit increase in the level of physical activities reduces the odds by 22%. Similarly, every unit increase in technology usage reduces the odds by 18%. Individuals who monitor their calories have 90% reduced odds. 
+
+## The odds for public transport users are 3.96 times and for walking are 66% lower than automobile users. 
+
+## One year increment in age increases the odds by 1.09. The odds for non drinkers and sometimes drinkers are 2.01 and 2.32 times more than the odds of frequent drinkers respectively.
+
+```{r interperting, eval = TRUE, echo = FALSE, message = FALSE}
+tidy(selected_model) %>%
+  dplyr :: select(term, estimate) %>%
+  mutate(estimate_exp = exp(estimate)) %>%
+  print(n = 22)
+```
+
+## **Confusion Matrix:**
+
+
+## Out of the total of 423 individuals in the test sample, the model successfully classified 183 as obese and 164 as non-obese. However, the model mistook 19 individuals as obese individuals, a false negatives of 9.4%, and 57 as obese individuals, a false positives of 25.8%. It can be said that this classifier is better at classifying obesity rather than excluding it. The model correctly classifies 82% of the test set, compared with 52.3% from always predicting the larger class. It identifies 90.6% of obese individual and 74.2% of not obese individuals.
+
+
+```{r confusion, eval = TRUE, echo = FALSE, message = FALSE}
+pred <- predict(selected_model, obesity_test, type = "response")
+pred_num <- ifelse(pred > 0.5, 1, 0)
+pred_num <- factor(pred_num, levels = c(0, 1))
+confusionMatrix(pred_num, obesity_test$Higher_Obesity, positive = "1")
+```
+
+
+## **ROC Curve:**
+
+
+## The area under the ROC curve is 0.895. A value of 0.5 is no better than guessing and 1 is perfect, so the model separates the two classes very well. The ROC curve is far above the diagonal line, which is indicative of pure guessing, and sharply rises towards the top left corner. With an area under the curve, AUC, of 0.895, this indicates that when one obese and another non-obese person are randomly selected, the model will predict a higher probability for the obese person 89.5% of the time.
+
+
+```{r roccurve, eval = TRUE, echo = FALSE, message = FALSE}
+obesity_pred <- as_tibble(pred) %>%
+  rename(pred = value) %>%
+  bind_cols(obesity_test %>% dplyr :: select(Higher_Obesity))
+
+obesity_pred %>%
+  roc_curve(truth = Higher_Obesity, pred, event_level = "second") %>%
+  autoplot()
+
+obesity_pred %>%
+  roc_auc(truth = Higher_Obesity, pred, event_level = "second")
+```
+
+
+## **Conclusion:**
+
+## Overall, this study wanted to know if eating habits and physical activity factors are associated with obesity among the individuals in Mexico, Peru, and Colombia. Accuracy of the model chosen on the test dataset was 82.0% against the no-information rate of 52.3%. Sensitivity of the model was 90.6%, while specificity was 74.2%. AUC of the model was 0.895.
+
+
+## Reliability: Around 77% of the data was synthetically generated, and much of it has nothing to do with real people. The rest of the information is collected via the web platform, and the process may be subject to memory bias and the need for social desirability. Participants were volunteers, and they were mostly young, so the findings are not likely to be representative of the general public. 
+
+## Method and Assumptions: The correlation between the numeric variables seemed to be fairly low, with the highest correlation being about -0.30. There were some categories that were too small to give reliable estimates. Reducing seven obesity levels to two would surely cause some information or detail to be lost. The model was tested using only one split for the training and testing sets. The study is observational. 
+
+## Next Step: I would try to test in different ways physical activity and high calorie food consumption. If I started all over, I would try to find a data set similar but with all real responses so I can be sure of my results at the end. 
+
+
 
 
